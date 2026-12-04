@@ -95,6 +95,11 @@ run "internal_memorydb_small_matches_cloudformation_defaults" {
   }
 
   assert {
+    condition     = one(aws_lb_listener.proxy_tls).ssl_policy == "ELBSecurityPolicy-TLS13-1-2-Res-PQ-2025-09"
+    error_message = "the Network Load Balancer TLS listener must use the hybrid post-quantum security policy."
+  }
+
+  assert {
     condition     = one(aws_security_group.environment.ingress).from_port == 1024 && one(aws_security_group.environment.ingress).to_port == 65535
     error_message = "omitting restrict_ingress must preserve the standard environment ingress range."
   }
