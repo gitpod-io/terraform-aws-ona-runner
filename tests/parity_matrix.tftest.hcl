@@ -476,8 +476,23 @@ run "private_ecr_release_image_derives_runner_update_prefix" {
   }
 
   assert {
-    condition     = local.adot_container.image == "123456789012.dkr.ecr.eu-central-1.amazonaws.com/gitpod/ecr/k5t9d3j5/application/gitpod-next/external/aws-otel-collector:v0.43.3" && local.metrics_audit_sync_container.image == "123456789012.dkr.ecr.eu-central-1.amazonaws.com/gitpod/ecr/k5t9d3j5/application/gitpod-next/external/aws-cli:2.27.22@sha256:1d5753647df57828762601f4d82790f3441060dbc8671cd01c52df05cfd3b2c7"
+    condition     = local.adot_container.image == "123456789012.dkr.ecr.eu-central-1.amazonaws.com/gitpod/ecr/k5t9d3j5/application/gitpod-next/external/aws-otel-collector:v0.43.3" && local.metrics_audit_sync_container.image == "123456789012.dkr.ecr.eu-central-1.amazonaws.com/gitpod/ecr/k5t9d3j5/application/gitpod-next/external/aws-cli:2.43.7@sha256:7c55c4b0a46756763006bc78766dcbcbb30f1642f26a5ec73b31af255bff12bd"
     error_message = "private-ECR sidecar images must be derived from the same CloudFormation private ECR prefix."
+  }
+}
+
+run "public_custom_images_use_upstream_metrics_audit_sync" {
+  command = plan
+
+  variables {
+    runner_template_build_version = "test-release"
+    runner_image                  = "public.ecr.aws/example/custom-runner:test-release"
+    proxy_image                   = "public.ecr.aws/example/custom-proxy:test-release"
+  }
+
+  assert {
+    condition     = local.private_ecr_prefix == "" && local.metrics_audit_sync_container.image == "public.ecr.aws/aws-cli/aws-cli:2.43.7@sha256:7c55c4b0a46756763006bc78766dcbcbb30f1642f26a5ec73b31af255bff12bd"
+    error_message = "Public custom images must use the pinned upstream AWS CLI for metrics audit sync."
   }
 }
 
