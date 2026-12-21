@@ -99,8 +99,8 @@ locals {
     "public.ecr.aws/aws-observability/aws-otel-collector:v0.43.3"
   ) : "${local.private_ecr_prefix}/k5t9d3j5/application/gitpod-next/external/aws-otel-collector:v0.43.3"
   metrics_audit_sync_image = local.private_ecr_prefix == "" ? (
-    "public.ecr.aws/aws-cli/aws-cli:2.27.22@sha256:1d5753647df57828762601f4d82790f3441060dbc8671cd01c52df05cfd3b2c7"
-  ) : "${local.private_ecr_prefix}/k5t9d3j5/application/gitpod-next/external/aws-cli:2.27.22@sha256:1d5753647df57828762601f4d82790f3441060dbc8671cd01c52df05cfd3b2c7"
+    "public.ecr.aws/aws-cli/aws-cli:2.43.7@sha256:7c55c4b0a46756763006bc78766dcbcbb30f1642f26a5ec73b31af255bff12bd"
+  ) : "${local.private_ecr_prefix}/k5t9d3j5/application/gitpod-next/external/aws-cli:2.43.7@sha256:7c55c4b0a46756763006bc78766dcbcbb30f1642f26a5ec73b31af255bff12bd"
 
   proxy_env = compact([
     try(var.proxy_config.http_proxy, "") == "" ? "" : "http_proxy=${var.proxy_config.http_proxy}",

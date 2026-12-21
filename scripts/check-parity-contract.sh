@@ -52,7 +52,7 @@ require_pattern 'permissions_boundary = aws_iam_policy.devcontainer_cache_bounda
 require_pattern '{ name = "GITPOD_PRIVATE_ECR_PREFIX", value = local.private_ecr_prefix }' ecs.tf
 require_pattern 'private_ecr_prefix' locals.tf
 require_pattern 'k5t9d3j5/application/gitpod-next/external/aws-otel-collector:v0.43.3' locals.tf
-require_pattern 'k5t9d3j5/application/gitpod-next/external/aws-cli:2.27.22@sha256:1d5753647df57828762601f4d82790f3441060dbc8671cd01c52df05cfd3b2c7' locals.tf
+require_pattern 'k5t9d3j5/application/gitpod-next/external/aws-cli:2.43.7@sha256:7c55c4b0a46756763006bc78766dcbcbb30f1642f26a5ec73b31af255bff12bd' locals.tf
 require_pattern 'target_type          = "ip"' loadbalancer.tf
 require_pattern 'count = var.restrict_ingress ? 0 : 1' loadbalancer.tf
 require_pattern 'from = aws_lb.proxy' moved.tf
