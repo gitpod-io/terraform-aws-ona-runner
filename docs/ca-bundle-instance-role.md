@@ -72,6 +72,17 @@ old tasks retain their previous mode until replaced. Complete the task rollout
 before refreshing pools. Disabling the switch rolls tasks with an empty marker
 and restores the legacy path, subject to the pool/grant rollback sequence above.
 
+Serialize activation, rollback and key changes with runner image deployments.
+The existing updater clones its running task definition, so an image update
+concurrent with infrastructure changes can restore the previous task environment.
+Pause automatic updates through the existing runner auto-update setting and wait
+for in-flight image deployments to finish before changing infrastructure. An
+update window alone is insufficient because hotfixes bypass it. Finish the
+infrastructure rollout and verify the service's desired task definition and every
+running task's source/marker before resuming image updates or refreshing pools.
+This is a task-deployment coordination requirement, not SSM-writer quiescence;
+general ECS/updater concurrency is outside this CA change.
+
 Changing the single ARN replaces the old grant. Before changing keys, drain old
 pools and pending starts, or arrange separately managed overlapping exact-object
 grants until all old templates and boots are retired. Preserve required grants
