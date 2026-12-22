@@ -52,3 +52,26 @@ impacted S3 warm pools and drain launches: old runners ignore this field and use
 expiring URLs. Keep the read grant while any template or pending boot uses it.
 Refresh launch templates before recreating pools. Existing nonempty CA files are
 still skipped; rotation/removal in retained VMs is outside this feature.
+
+Activation requires both the desired task image and every running runner task to
+be compatible. Inspect the planned/rendered ECS task definition and its pinned
+image before enabling; an auto-updated running binary does not establish that the
+next task rollout will use a compatible image. Upgrade/replace all old tasks first:
+an old runner can rewrite SSM configuration and strip the unknown opt-in field.
+After activation, verify the actual running image/version on every task and read
+back SSM to confirm `environmentCABundleS3ObjectARN` still equals the approved ARN.
+
+Changing the single ARN replaces the old grant. Before changing keys, drain old
+pools and pending starts, or arrange separately managed overlapping exact-object
+grants until all old templates and boots are retired. Preserve required grants
+through rollback. Verify actual instance versions and refresh completion.
+
+Download failures and empty results fail closed for transport; this does not
+provide end-to-end PEM validation. Existing nonempty files, including restored
+snapshot contents, are skipped. This feature does not implement CA rotation.
+
+The restricted-runner module and restricted networking example do not expose a
+runner release selector. Activation through these wrappers is unavailable until
+their desired default image is verified compatible. The current pinned release
+is not claimed to support this feature. Keep the switch off until that requirement
+is met; observing an auto-updated task is insufficient.
