@@ -248,6 +248,7 @@ locals {
       { name = "RUNNER_CONFIG_HASH", value = sha256(local.runner_config) },
       { name = "ADOT_CONFIG_SSM_PARAM", value = aws_ssm_parameter.adot_config.name },
       { name = "GITPOD_CUSTOM_CA_BUNDLE", value = var.custom_ca_trust_bundle },
+      { name = "CA_BUNDLE_DOWNLOAD_CONFIG", value = var.environment_ca_bundle_use_instance_role ? var.environment_ca_bundle_s3_object_arn : "" },
       ], [for item in local.proxy_env : {
         name = split("=", item)[0], value = join("=", slice(split("=", item), 1, length(split("=", item))))
     }])

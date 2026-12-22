@@ -43,7 +43,7 @@ check_settings() {
         [$containers[] | select(.name == "init-container")] as $init |
         [$containers[] | select(.name != "init-container")] as $runtime |
 
-        ([.resources[] | select(.type == "aws_ssm_parameter" and .name == "runner_config")][0].change.after.value | fromjson | .environmentCABundleS3ObjectARN // "") == $expected.ca_arn and
+        all($runtime[] | select(.name == "ec2-runner"); environment.CA_BUNDLE_DOWNLOAD_CONFIG == $expected.ca_arn) and
         ($tasks | map(.name) | sort) == ["adot", "runner"] and
         ($init | length) == 2 and
         all($init[]; (environment.GITPOD_CUSTOM_CA_BUNDLE == $expected.ca)) and

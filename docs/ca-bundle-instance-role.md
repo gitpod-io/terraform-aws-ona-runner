@@ -2,8 +2,8 @@
 
 The module can grant the environment VM role read access to a single CA object.
 Runtime use is a separate, default-off opt-in requiring a runner release that
-supports `environmentCABundleS3ObjectARN`. The pinned release is not asserted to
-support this feature; verify a compatible release before enabling it.
+supports `CA_BUNDLE_DOWNLOAD_CONFIG`. The pinned release `20261221.1077` predates
+this support. Select and verify a compatible release before enabling it.
 
 ```hcl
 custom_ca_trust_bundle                = "s3://example-ca/roots/bundle.pem"
@@ -13,8 +13,9 @@ environment_ca_bundle_use_instance_role = false
 
 First apply the ARN with the switch false, review the plan, and verify effective
 `s3:GetObject` access using the actual VM role. Then enable the switch with a
-compatible running runner. The module sends the exact ARN in runner configuration,
-and the config hash rolls the ECS task when the switch changes. The service
+compatible desired image and running runner. The module sends the exact ARN in
+the runner task environment as `CA_BUNDLE_DOWNLOAD_CONFIG`; changing the switch
+rolls the ECS task. The service
 already depends on the environment policy. IAM propagation still needs a check.
 
 For pre-created environment roles, `attach_iam_policies = true` attaches the
@@ -48,7 +49,7 @@ beyond 15 minutes, and denied/missing object startup in an authorized test accou
 Local mocked plans and script checks do not replace these live rollout checks.
 
 Before disabling the switch or rolling back to an old runner, delete/disable
-impacted S3 warm pools and drain launches: old runners ignore this field and use
+impacted S3 warm pools and drain launches: old runners ignore the marker and use
 expiring URLs. Keep the read grant while any template or pending boot uses it.
 Refresh launch templates before recreating pools. Existing nonempty CA files are
 still skipped; rotation/removal in retained VMs is outside this feature.
@@ -57,9 +58,19 @@ Activation requires both the desired task image and every running runner task to
 be compatible. Inspect the planned/rendered ECS task definition and its pinned
 image before enabling; an auto-updated running binary does not establish that the
 next task rollout will use a compatible image. Upgrade/replace all old tasks first:
-an old runner can rewrite SSM configuration and strip the unknown opt-in field.
-After activation, verify the actual running image/version on every task and read
-back SSM to confirm `environmentCABundleS3ObjectARN` still equals the approved ARN.
+old tasks ignore the marker and continue creating expiring URLs. After activation,
+verify the actual running image/version and task definition of every replica,
+including `CA_BUNDLE_DOWNLOAD_CONFIG` and `GITPOD_CUSTOM_CA_BUNDLE`. The marker must
+contain the approved exact ARN and the source must resolve to that same object.
+
+The task environment is the single activation authority; activation is never
+stored in mutable SSM JSON. Old and new SSM writers cannot erase it, and stale
+JSON fields cannot activate it. No config-writer quiescence is needed for activation.
+Both daemon entry points load source and marker together; the updater preserves
+them when replacing images. Changing the switch creates a new task definition;
+old tasks retain their previous mode until replaced. Complete the task rollout
+before refreshing pools. Disabling the switch rolls tasks with an empty marker
+and restores the legacy path, subject to the pool/grant rollback sequence above.
 
 Changing the single ARN replaces the old grant. Before changing keys, drain old
 pools and pending starts, or arrange separately managed overlapping exact-object
@@ -73,5 +84,5 @@ snapshot contents, are skipped. This feature does not implement CA rotation.
 The restricted-runner module and restricted networking example do not expose a
 runner release selector. Activation through these wrappers is unavailable until
 their desired default image is verified compatible. The current pinned release
-is not claimed to support this feature. Keep the switch off until that requirement
+`20261221.1077` predates this feature. Keep the switch off until that requirement
 is met; observing an auto-updated task is insufficient.

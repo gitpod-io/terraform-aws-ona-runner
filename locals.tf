@@ -127,11 +127,6 @@ locals {
       ",\"securityGroupId\":", jsonencode(aws_security_group.environment.id),
       ",\"instanceProfileName\":", jsonencode(local.environment_instance_profile_name),
       ",\"environmentRoleArn\":", jsonencode(local.environment_role_arn),
-    ],
-    var.environment_ca_bundle_use_instance_role ? [
-      ",\"environmentCABundleS3ObjectARN\":", jsonencode(var.environment_ca_bundle_s3_object_arn),
-    ] : [],
-    [
       ",\"apiEndpoint\":", jsonencode(var.api_endpoint),
       ",\"exchangeToken\":", jsonencode(var.runner_token),
       ",\"gatewayAPIEndpoint\":\"\"",

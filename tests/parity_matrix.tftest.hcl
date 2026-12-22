@@ -553,12 +553,12 @@ run "ca_instance_role_config_and_restart" {
     environment_ca_bundle_use_instance_role = true
   }
   assert {
-    condition     = jsondecode(local.runner_config).environmentCABundleS3ObjectARN == "arn:aws:s3:::example-ca/roots/bundle.pem"
+    condition     = contains(local.runner_container.environment, { name = "CA_BUNDLE_DOWNLOAD_CONFIG", value = "arn:aws:s3:::example-ca/roots/bundle.pem" })
     error_message = "The runtime must receive the exact approved ARN."
   }
   assert {
-    condition     = contains(local.runner_container.environment, { name = "RUNNER_CONFIG_HASH", value = sha256(local.runner_config) })
-    error_message = "Changing the opt-in must roll the runner task through its config hash."
+    condition     = !can(jsondecode(local.runner_config).environmentCABundleS3ObjectARN)
+    error_message = "Activation must not be stored in mutable SSM configuration."
   }
 }
 
@@ -566,7 +566,7 @@ run "ca_grant_only_keeps_legacy_runtime" {
   command = plan
   variables { environment_ca_bundle_s3_object_arn = "arn:aws:s3:::example-ca/roots/bundle.pem" }
   assert {
-    condition     = !can(jsondecode(local.runner_config).environmentCABundleS3ObjectARN)
+    condition     = contains(local.runner_container.environment, { name = "CA_BUNDLE_DOWNLOAD_CONFIG", value = "" })
     error_message = "Grant-only rollout must keep the runtime opt-in disabled."
   }
 }
@@ -633,4 +633,12 @@ run "ca_reject_backslash" {
   command = plan
   variables { environment_ca_bundle_s3_object_arn = "arn:aws:s3:::example-ca/a\\b" }
   expect_failures = [var.environment_ca_bundle_s3_object_arn]
+}
+
+run "ca_default_off_task_environment" {
+  command = plan
+  assert {
+    condition     = contains(local.runner_container.environment, { name = "CA_BUNDLE_DOWNLOAD_CONFIG", value = "" }) && !can(jsondecode(local.runner_config).environmentCABundleS3ObjectARN)
+    error_message = "Default infrastructure must leave activation off and out of SSM."
+  }
 }
