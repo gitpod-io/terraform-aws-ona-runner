@@ -561,3 +561,37 @@ run "reject_role_account_or_path_mismatch" {
   }
   expect_failures = [data.aws_iam_role.pre_created]
 }
+
+run "ca_customer_role_false" {
+  command = plan
+  variables {
+    pre_created_iam_roles = {
+      environment         = "arn:aws:iam::123456789012:role/customer/platform/customer-environment"
+      attach_iam_policies = false
+    }
+    custom_ca_trust_bundle                  = "arn:aws:s3:::example-ca/root.pem"
+    environment_ca_bundle_s3_object_arn     = "arn:aws:s3:::example-ca/root.pem"
+    environment_ca_bundle_use_instance_role = true
+  }
+  assert {
+    condition     = length(aws_iam_role.environment) == 0 && length(aws_iam_role_policy.environment) == 0
+    error_message = "The CA opt-in must preserve customer-role policy ownership."
+  }
+}
+
+run "ca_customer_role_true" {
+  command = plan
+  variables {
+    pre_created_iam_roles = {
+      environment         = "arn:aws:iam::123456789012:role/customer/platform/customer-environment"
+      attach_iam_policies = true
+    }
+    custom_ca_trust_bundle                  = "arn:aws:s3:::example-ca/root.pem"
+    environment_ca_bundle_s3_object_arn     = "arn:aws:s3:::example-ca/root.pem"
+    environment_ca_bundle_use_instance_role = true
+  }
+  assert {
+    condition     = length(aws_iam_role.environment) == 0 && length(aws_iam_role_policy.environment) == 1
+    error_message = "The CA opt-in must preserve customer-role policy ownership."
+  }
+}

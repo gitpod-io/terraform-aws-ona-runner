@@ -31,9 +31,23 @@ mock_provider "aws" {
       arn = "arn:aws:secretsmanager:us-east-1:123456789012:secret:internal-runner-tls"
     }
   }
+
+  # Concrete computed values keep the full runner configuration known at plan.
+  mock_resource "aws_iam_role" {
+    defaults = { arn = "arn:aws:iam::123456789012:role/test-runner-role" }
+  }
+  mock_resource "aws_iam_instance_profile" {
+    defaults = { name = "test-environment-profile" }
+  }
+  mock_resource "aws_s3_bucket" {
+    defaults = { bucket = "gitpod-test-bucket" }
+  }
+
 }
 
-mock_provider "random" {}
+mock_provider "random" {
+  override_during = plan
+}
 
 override_resource {
   target          = aws_security_group.ecs
@@ -529,4 +543,94 @@ run "private_runner_image_rejects_public_proxy_image" {
   }
 
   expect_failures = [aws_ecs_cluster.this]
+}
+
+run "ca_instance_role_config_and_restart" {
+  command = plan
+  variables {
+    custom_ca_trust_bundle                  = "s3://example-ca/roots/bundle.pem"
+    environment_ca_bundle_s3_object_arn     = "arn:aws:s3:::example-ca/roots/bundle.pem"
+    environment_ca_bundle_use_instance_role = true
+  }
+  assert {
+    condition     = jsondecode(local.runner_config).environmentCABundleS3ObjectARN == "arn:aws:s3:::example-ca/roots/bundle.pem"
+    error_message = "The runtime must receive the exact approved ARN."
+  }
+  assert {
+    condition     = contains(local.runner_container.environment, { name = "RUNNER_CONFIG_HASH", value = sha256(local.runner_config) })
+    error_message = "Changing the opt-in must roll the runner task through its config hash."
+  }
+}
+
+run "ca_grant_only_keeps_legacy_runtime" {
+  command = plan
+  variables { environment_ca_bundle_s3_object_arn = "arn:aws:s3:::example-ca/roots/bundle.pem" }
+  assert {
+    condition     = !can(jsondecode(local.runner_config).environmentCABundleS3ObjectARN)
+    error_message = "Grant-only rollout must keep the runtime opt-in disabled."
+  }
+}
+
+run "ca_reject_mismatch" {
+  command = plan
+  variables {
+    custom_ca_trust_bundle                  = "s3://example-ca/other.pem"
+    environment_ca_bundle_s3_object_arn     = "arn:aws:s3:::example-ca/roots/bundle.pem"
+    environment_ca_bundle_use_instance_role = true
+  }
+  expect_failures = [aws_ssm_parameter.runner_config]
+}
+
+run "ca_reject_empty_opt_in" {
+  command = plan
+  variables { environment_ca_bundle_use_instance_role = true }
+  expect_failures = [aws_ssm_parameter.runner_config]
+}
+
+run "ca_reject_wildcard" {
+  command = plan
+  variables { environment_ca_bundle_s3_object_arn = "arn:aws:s3:::example-ca/*" }
+  expect_failures = [var.environment_ca_bundle_s3_object_arn]
+}
+
+run "ca_reject_question" {
+  command = plan
+  variables { environment_ca_bundle_s3_object_arn = "arn:aws:s3:::example-ca/ca?version=x" }
+  expect_failures = [var.environment_ca_bundle_s3_object_arn]
+}
+
+run "ca_reject_variable" {
+  command = plan
+  variables { environment_ca_bundle_s3_object_arn = "arn:aws:s3:::example-ca/$${aws:userid}" }
+  expect_failures = [var.environment_ca_bundle_s3_object_arn]
+}
+
+run "ca_reject_escape" {
+  command = plan
+  variables { environment_ca_bundle_s3_object_arn = "arn:aws:s3:::example-ca/%2A" }
+  expect_failures = [var.environment_ca_bundle_s3_object_arn]
+}
+
+run "ca_reject_fragment" {
+  command = plan
+  variables { environment_ca_bundle_s3_object_arn = "arn:aws:s3:::example-ca/ca#frag" }
+  expect_failures = [var.environment_ca_bundle_s3_object_arn]
+}
+
+run "ca_reject_newline" {
+  command = plan
+  variables { environment_ca_bundle_s3_object_arn = "arn:aws:s3:::example-ca/ca\nx" }
+  expect_failures = [var.environment_ca_bundle_s3_object_arn]
+}
+
+run "ca_reject_quote" {
+  command = plan
+  variables { environment_ca_bundle_s3_object_arn = "arn:aws:s3:::example-ca/a\"b" }
+  expect_failures = [var.environment_ca_bundle_s3_object_arn]
+}
+
+run "ca_reject_backslash" {
+  command = plan
+  variables { environment_ca_bundle_s3_object_arn = "arn:aws:s3:::example-ca/a\\b" }
+  expect_failures = [var.environment_ca_bundle_s3_object_arn]
 }

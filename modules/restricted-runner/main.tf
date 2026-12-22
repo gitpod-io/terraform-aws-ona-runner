@@ -12,6 +12,8 @@ module "runner" {
   pre_created_iam_roles             = var.pre_created_iam_roles
   environment_instance_profile_name = var.environment_instance_profile_name
 
-  proxy_config           = var.proxy_config
-  custom_ca_trust_bundle = var.custom_ca_trust_bundle
+  proxy_config                            = var.proxy_config
+  custom_ca_trust_bundle                  = var.custom_ca_trust_bundle
+  environment_ca_bundle_s3_object_arn     = var.environment_ca_bundle_s3_object_arn
+  environment_ca_bundle_use_instance_role = var.environment_ca_bundle_use_instance_role
 }
