@@ -24,6 +24,7 @@ check_settings() {
       all($runs[];
         (if .run == "ca_proxy_custom" then {
           ca: "s3://gitpod-example/shared/ca-bundle.pem",
+          ca_arn: "arn:aws:s3:::gitpod-example/shared/ca-bundle.pem",
           proxy: {
             http_proxy: "http://proxy.example.com:3128",
             https_proxy: "http://proxy.example.com:3129",
@@ -31,10 +32,10 @@ check_settings() {
             no_proxy: ($bypass + ",.corp.example")
           }
         } elif .run == "ca_proxy_partial" then {
-          ca: "",
+          ca: "", ca_arn: "",
           proxy: {https_proxy: "http://proxy.example.com:3128", no_proxy: $bypass}
         } else {
-          ca: "",
+          ca: "", ca_arn: "",
           proxy: {no_proxy: $bypass}
         } end) as $expected |
         [.resources[] | select(.type == "aws_ecs_task_definition")] as $tasks |
@@ -42,6 +43,7 @@ check_settings() {
         [$containers[] | select(.name == "init-container")] as $init |
         [$containers[] | select(.name != "init-container")] as $runtime |
 
+        all($runtime[] | select(.name == "ec2-runner"); environment.CA_BUNDLE_DOWNLOAD_CONFIG == $expected.ca_arn) and
         ($tasks | map(.name) | sort) == ["adot", "runner"] and
         ($init | length) == 2 and
         all($init[]; (environment.GITPOD_CUSTOM_CA_BUNDLE == $expected.ca)) and

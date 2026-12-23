@@ -187,3 +187,6 @@ and the deployment evidence required before release.
 
 `terraform destroy` removes the module's log groups and force-deletes the
 runner-managed container registry, logs, and agent buckets with their contents.
+
+See [instance-role CA downloads](docs/ca-bundle-instance-role.md) for the opt-in,
+compatibility requirements, customer-owned roles, and staged rollout/rollback.

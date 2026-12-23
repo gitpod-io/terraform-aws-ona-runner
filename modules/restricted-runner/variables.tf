@@ -79,3 +79,15 @@ variable "environment_instance_profile_name" {
   type        = string
   default     = null
 }
+
+variable "environment_ca_bundle_s3_object_arn" {
+  description = "Exact CA object ARN to grant to the environment role; see root module CA rollout guidance."
+  type        = string
+  default     = ""
+}
+
+variable "environment_ca_bundle_use_instance_role" {
+  description = "Enable only with a compatible runner after the exact-object grant is effective."
+  type        = bool
+  default     = false
+}

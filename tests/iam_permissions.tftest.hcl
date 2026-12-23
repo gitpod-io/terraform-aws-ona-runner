@@ -326,3 +326,63 @@ run "task_ca_and_environment_contracts" {
     error_message = "Environment logging uses its own S3 prefix, without unused CloudWatch Logs grants."
   }
 }
+
+override_resource {
+  target          = aws_iam_role.environment
+  override_during = plan
+  values = {
+    arn  = "arn:aws:iam::123456789012:role/test-environment"
+    name = "test-environment"
+  }
+}
+
+override_resource {
+  target          = aws_s3_bucket.logs
+  override_during = plan
+  values          = { arn = "arn:aws:s3:::example-logs" }
+}
+
+run "ca_object_grant_before_opt_in" {
+  command = plan
+  variables {
+    environment_ca_bundle_s3_object_arn = "arn:aws:s3:::example-ca/roots/bundle.pem"
+  }
+  assert {
+    condition = one([
+      for statement in data.aws_iam_policy_document.environment.statement : statement
+      if statement.sid == "ReadEnvironmentCABundle"
+      ]).actions == toset(["s3:GetObject"]) && one([
+      for statement in data.aws_iam_policy_document.environment.statement : statement
+      if statement.sid == "ReadEnvironmentCABundle"
+    ]).resources == toset(["arn:aws:s3:::example-ca/roots/bundle.pem"])
+    error_message = "CA access must be GetObject on exactly one configured object."
+  }
+  assert {
+    condition = alltrue([
+      for statement in data.aws_iam_policy_document.environment.statement :
+      !contains(statement.actions, "s3:GetObject") || statement.sid == "ReadEnvironmentCABundle"
+      ]) && alltrue(flatten([
+        for statement in data.aws_iam_policy_document.environment.statement : [
+          for action in statement.actions : !startswith(action, "s3:") ||
+          (action == "s3:GetObject" && statement.sid == "ReadEnvironmentCABundle") ||
+          (action == "s3:PutObject" && statement.sid == "AllowWriteOwnLogs")
+        ]
+    ]))
+    error_message = "No other-object read, bucket/list access, or CA write may be introduced; existing own-log writes remain separate."
+  }
+  assert {
+    condition = (aws_iam_role_policy.environment[0].role == local.environment_role_name &&
+    !var.environment_ca_bundle_use_instance_role)
+    error_message = "The policy attachment must target the environment role without implicitly enabling runtime use."
+  }
+}
+
+run "ca_unset_no_grant" {
+  command = plan
+  assert {
+    condition = alltrue([
+      for statement in data.aws_iam_policy_document.environment.statement : statement.sid != "ReadEnvironmentCABundle"
+    ])
+    error_message = "Existing configurations must not acquire CA permissions implicitly."
+  }
+}

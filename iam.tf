@@ -538,6 +538,15 @@ resource "aws_iam_role_policy" "environment" {
 }
 
 data "aws_iam_policy_document" "environment" {
+  dynamic "statement" {
+    for_each = var.environment_ca_bundle_s3_object_arn == "" ? [] : [var.environment_ca_bundle_s3_object_arn]
+    content {
+      sid       = "ReadEnvironmentCABundle"
+      actions   = ["s3:GetObject"]
+      resources = [statement.value]
+    }
+  }
+
   statement {
     sid       = "AllowSSMSessionManager"
     actions   = ["ssm:UpdateInstanceInformation"]

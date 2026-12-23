@@ -936,7 +936,9 @@ run "ca_proxy_custom" {
       all_proxy   = "socks5://proxy.example.com:1080"
       no_proxy    = "localhost,127.0.0.1,.internal,.amazonaws.com,169.254.0.0/16,app.gitpod.io,.corp.example"
     }
-    custom_ca_trust_bundle = "s3://gitpod-example/shared/ca-bundle.pem"
+    custom_ca_trust_bundle                  = "s3://gitpod-example/shared/ca-bundle.pem"
+    environment_ca_bundle_s3_object_arn     = "arn:aws:s3:::gitpod-example/shared/ca-bundle.pem"
+    environment_ca_bundle_use_instance_role = true
   }
 
   assert {
