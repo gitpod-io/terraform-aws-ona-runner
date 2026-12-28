@@ -95,3 +95,12 @@ CloudFormation `{{resolve:ssm:...}}` references are not expanded by Terraform.
 Custom trust is not automatically installed in devcontainer images or image
 builds. See the [AWS setup guide](https://ona.com/docs/ona/runners/aws/setup#custom-ca-certificate)
 for runtime limitations.
+
+For durable S3 CA retrieval, these wrappers also forward
+`environment_ca_bundle_s3_object_arn` and `environment_ca_bundle_use_instance_role`.
+Follow the [staged instance-role rollout](../../docs/ca-bundle-instance-role.md)
+before enabling them; both retain their disabled defaults.
+
+Activation is unavailable until the wrapper's desired default runner image is
+verified compatible. This wrapper does not expose a release selector; a running
+auto-updated binary alone does not satisfy that requirement.

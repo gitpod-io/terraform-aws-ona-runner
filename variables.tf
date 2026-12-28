@@ -234,3 +234,26 @@ variable "environment_instance_profile_name" {
     error_message = "environment_instance_profile_name must be null or an instance profile name, not an ARN."
   }
 }
+
+variable "environment_ca_bundle_s3_object_arn" {
+  description = "Exact S3 CA object ARN to grant s3:GetObject on the environment role. Empty adds no grant. No wildcard, IAM variable, URL escape/suffix, JSON delimiter or control character is allowed. Customer-owned roles without policy attachment require an equivalent manual grant."
+  type        = string
+  default     = ""
+  nullable    = false
+
+  validation {
+    condition = var.environment_ca_bundle_s3_object_arn == "" || (
+      can(regex("^arn:aws:s3:::[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]/.+$", var.environment_ca_bundle_s3_object_arn)) &&
+      !can(regex("[*?%#\"\\\\{}\\x00-\\x1f\\x7f]", var.environment_ca_bundle_s3_object_arn)) &&
+      !strcontains(var.environment_ca_bundle_s3_object_arn, "$${")
+    )
+    error_message = "Provide a literal arn:aws:s3:::bucket/key without IAM expansion, URL escapes/suffixes, JSON delimiters or control characters."
+  }
+}
+
+variable "environment_ca_bundle_use_instance_role" {
+  description = "Opt in to durable S3 CA downloads using the environment VM role. Enable only after the exact-object grant is effective and a compatible runner is running. The ARN must match custom_ca_trust_bundle."
+  type        = bool
+  default     = false
+  nullable    = false
+}

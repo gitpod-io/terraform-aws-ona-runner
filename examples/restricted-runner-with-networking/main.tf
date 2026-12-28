@@ -15,6 +15,8 @@ module "runner" {
   vpc_id            = aws_vpc.this.id
   runner_subnet_ids = [for zone in var.availability_zones : aws_subnet.runner[zone].id]
 
-  proxy_config           = var.proxy_config
-  custom_ca_trust_bundle = var.custom_ca_trust_bundle
+  proxy_config                            = var.proxy_config
+  custom_ca_trust_bundle                  = var.custom_ca_trust_bundle
+  environment_ca_bundle_s3_object_arn     = var.environment_ca_bundle_s3_object_arn
+  environment_ca_bundle_use_instance_role = var.environment_ca_bundle_use_instance_role
 }
